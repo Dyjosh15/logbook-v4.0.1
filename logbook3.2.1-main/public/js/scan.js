@@ -279,10 +279,17 @@ class ScannerManager {
                 this.currentStudent = { ...student };
                 this.activeLogEntries = student.activeLogs || [];
 
-                // CHECKOUT LOGIC: If active sessions exist, show the granular prompt
-                if (this.activeLogEntries.length > 0) {
-                    console.log(`🔄 ${this.activeLogEntries.length} active session(s) found, showing prompt`);
+                // CHECKOUT LOGIC:
+                if (this.activeLogEntries.length === 1) {
+                    // ONE-TAP RESTORED: If exactly one active session, check out immediately
+                    console.log(`🚀 Auto-checkout for single session: ${this.activeLogEntries[0].activity}`);
+                    this.confirmLogTimeout(0);
+                    return; // Stop here, don't show visit form
+                } else if (this.activeLogEntries.length > 1) {
+                    // Multiple sessions: show granular prompt
+                    console.log(`🔄 ${this.activeLogEntries.length} active sessions found, showing prompt`);
                     this.displayCheckoutPrompt(this.currentStudent);
+                    return;
                 } else if (this.systemSettings.autoSubmit === 'true') {
                     // Auto-submit: log the visit using the first available activity
                     let activities = [];
@@ -544,7 +551,8 @@ class ScannerManager {
     }
 
     async confirmMultiLogTimeout() {
-        const toComplete = this.activeLogEntries.filter(l => l.status === 'complete');
+        // Process all active logs currently shown in the modal
+        const toComplete = this.activeLogEntries;
 
         if (toComplete.length === 0) {
             this.showToast('No activities marked as complete.', 'warning');

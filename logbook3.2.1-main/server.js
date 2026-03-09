@@ -932,12 +932,13 @@ async function syncToCloud() {
                 if (firebaseLogData.serviceStartTime) firebaseLogData.serviceStartTime = admin.firestore.Timestamp.fromDate(new Date(firebaseLogData.serviceStartTime));
 
                 if (log.id.startsWith('local_')) {
-                    // New log
+                    // New log — also store the local ID so pullLogsFromCloud can skip it
                     const docRef = await db.collection('offices').doc(officeId).collection('logs').add({
                         ...firebaseLogData,
+                        localId: log.id,
                         createdAt: admin.firestore.FieldValue.serverTimestamp()
                     });
-                    // Mark as synced and store the remote ID separately
+                    // Mark as synced and store the remote ID so dedup works both ways
                     await localDb.run('UPDATE logs SET synced = 1, firebaseId = ? WHERE id = ?', [docRef.id, log.id]);
                 } else {
                     // Update existing log
@@ -1373,7 +1374,27 @@ async function pullLogsFromCloud({ full = false } = {}) {
             const timeOut = d.timeOut ? (d.timeOut.toDate ? d.timeOut.toDate().toISOString() : d.timeOut) : null;
             const createdAt = d.createdAt ? (d.createdAt.toDate ? d.createdAt.toDate().toISOString() : d.createdAt) : null;
 
-            const existing = await localDb.get('SELECT id, synced, timeOut FROM logs WHERE id = ?', doc.id);
+            // Dedup: check by Firebase doc ID, local firebaseId mapping, OR the localId field stored on the cloud record
+            const localIdFromCloud = d.localId || null;
+            const existing = await localDb.get(
+                'SELECT id, synced, timeOut FROM logs WHERE id = ? OR firebaseId = ? OR (? IS NOT NULL AND id = ?)',
+                [doc.id, doc.id, localIdFromCloud, localIdFromCloud]
+            );
+
+            if (!existing && timeIn) {
+                // Content-based fallback: prevent duplicates for records that predate the localId fix.
+                // A record with the same student, same activity, and same timeIn (to the minute) is the same visit.
+                const contentMatch = await localDb.get(
+                    `SELECT id FROM logs WHERE studentNumber = ? AND activity = ? AND SUBSTR(timeIn, 1, 13) = SUBSTR(?, 1, 13)`,
+                    [d.studentNumber, d.activity, timeIn]
+                );
+                if (contentMatch) {
+                    // We found a local match by content — update its firebaseId so future syncs don't re-duplicate it
+                    await localDb.run('UPDATE logs SET synced = 1, firebaseId = ? WHERE id = ?', [doc.id, contentMatch.id]);
+                    updated++;
+                    continue;
+                }
+            }
 
             if (existing) {
                 // Only update timeOut if: the local record is already synced (cloud is source

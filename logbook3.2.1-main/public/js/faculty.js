@@ -134,7 +134,7 @@ async function renderQueue() {
         let statusBadge = '';
         if (isPending) {
             statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-3 py-1.5 rounded-full">
-                   <i data-lucide="check" class="w-3 h-3"></i>Complete
+                   <i data-lucide="clock" class="w-3 h-3"></i>Not yet started
                </span>`;
         } else if (isInService) {
             statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-3 py-1.5 rounded-full">
@@ -147,7 +147,7 @@ async function renderQueue() {
         }
 
         // Duration Container with attributes for real-time timer
-        durationHtml = `<div class="text-[10px] space-y-0.5" data-log-id="${log.id}" data-time-in="${log.timeIn}" data-status="${log.status}" data-sst="${log.serviceStartTime || ''}">`;
+        let durationHtml = `<div class="text-[10px] space-y-0.5" data-log-id="${log.id}" data-time-in="${log.timeIn}" data-status="${log.status}" data-sst="${log.serviceStartTime || ''}">`;
 
         const now = new Date();
         const checkIn = new Date(log.timeIn);

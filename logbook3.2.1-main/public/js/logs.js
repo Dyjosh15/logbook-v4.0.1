@@ -180,7 +180,11 @@ class LogsManager {
             this.filteredEntries = [...this.entries];
             this.filterEntries(); // Correctly apply filters after loading
             this.updateStats();
-            this.updateInsights();
+            try {
+                this.updateInsights();
+            } catch (insightError) {
+                console.warn('⚠️ Insights failed to load, but table will proceed:', insightError);
+            }
 
         } catch (error) {
             console.error('❌ Error loading entries:', error);
@@ -294,9 +298,10 @@ class LogsManager {
         }
 
         entriesTableBody.innerHTML = pageEntries.map(entry => {
-            let displayName = entry.studentName;
-            let displaySubname = entry.studentNumber;
-            let initial = entry.studentName.charAt(0);
+            let name = entry.studentName || 'Unknown Student';
+            let initial = name.charAt(0).toUpperCase();
+            let displaySubname = entry.studentNumber || '---';
+            let displayName = name;
 
             // Format parent names correctly
             if (entry.studentNumber === 'PARENT_VISIT' || (entry.activity && entry.activity.startsWith('[Parent]'))) {
@@ -356,7 +361,7 @@ class LogsManager {
                              <div class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></div> Pending
                            </span>`
                         : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-wider border border-emerald-200">
-                             <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Complete
+                             <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Not yet started
                            </span>`
                 }
                 </td>
@@ -672,7 +677,7 @@ class LogsManager {
                          <div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div> Pending
                        </span>`
                 : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-wider border border-emerald-200">
-                         <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Complete
+                         <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Not yet started
                        </span>`;
 
         entryDetails.innerHTML = `
