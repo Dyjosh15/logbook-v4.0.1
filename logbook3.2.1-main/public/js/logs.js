@@ -346,7 +346,7 @@ class LogsManager {
                     ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black uppercase tracking-wider border border-slate-200">
                              <div class="w-1.5 h-1.5 rounded-full bg-slate-400"></div> Checked Out
                            </span>`
-                    : entry.status === 'pending'
+                    : entry.status === 'in-service'
                         ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-600 text-[10px] font-black uppercase tracking-wider border border-amber-200 animate-pulse">
                              <div class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></div> Pending
                            </span>`
@@ -622,9 +622,9 @@ class LogsManager {
             ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black uppercase tracking-wider border border-slate-200">
                  <div class="w-1.5 h-1.5 rounded-full bg-slate-400"></div> Checked Out
                </span>`
-            : entry.status === 'pending'
+            : entry.status === 'in-service'
                 ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-600 text-[10px] font-black uppercase tracking-wider border border-amber-200 animate-bounce">
-                         <div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div> Pending Verification
+                         <div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div> Pending
                        </span>`
                 : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-600 text-[10px] font-black uppercase tracking-wider border border-emerald-200">
                          <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Complete

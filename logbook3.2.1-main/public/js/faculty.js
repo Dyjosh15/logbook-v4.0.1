@@ -133,16 +133,16 @@ async function renderQueue() {
 
         let statusBadge = '';
         if (isPending) {
-            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-3 py-1.5 rounded-full">
-                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Waiting
+            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-3 py-1.5 rounded-full">
+                   <i data-lucide="check" class="w-3 h-3"></i>Complete
                </span>`;
         } else if (isInService) {
-            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1.5 rounded-full">
-                   <i data-lucide="loader" class="w-3 h-3 animate-spin text-blue-500"></i>In Service
+            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-3 py-1.5 rounded-full">
+                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Pending
                </span>`;
         } else {
-            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-3 py-1.5 rounded-full">
-                   <i data-lucide="check" class="w-3 h-3"></i>Done
+            statusBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-slate-100 dark:bg-slate-900/30 text-slate-700 dark:text-slate-400 px-3 py-1.5 rounded-full">
+                   <i data-lucide="checked" class="w-3 h-3"></i>Done
                </span>`;
         }
 
