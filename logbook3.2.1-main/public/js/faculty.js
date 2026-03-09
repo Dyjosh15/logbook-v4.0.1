@@ -146,37 +146,34 @@ async function renderQueue() {
                </span>`;
         }
 
-        // Duration Calculation
-        let durationHtml = '';
+        // Duration Container with attributes for real-time timer
+        durationHtml = `<div class="text-[10px] space-y-0.5" data-log-id="${log.id}" data-time-in="${log.timeIn}" data-status="${log.status}" data-sst="${log.serviceStartTime || ''}">`;
+
         const now = new Date();
         const checkIn = new Date(log.timeIn);
 
         if (isCompleted) {
             const waitMs = (log.serviceStartTime ? new Date(log.serviceStartTime) : new Date(log.timeOut)) - checkIn;
             const serviceMs = log.serviceStartTime ? (new Date(log.timeOut) - new Date(log.serviceStartTime)) : 0;
-            durationHtml = `
-                <div class="text-[10px] space-y-0.5">
+            durationHtml += `
                     <p class="text-amber-500 font-bold whitespace-nowrap">Wait: ${formatDuration(waitMs)}</p>
                     <p class="text-blue-500 font-bold whitespace-nowrap">Svc: ${formatDuration(serviceMs)}</p>
-                </div>
             `;
         } else if (isInService) {
-            const waitMs = new Date(log.serviceStartTime) - checkIn;
-            const serviceMs = now - new Date(log.serviceStartTime);
-            durationHtml = `
-                <div class="text-[10px] space-y-0.5">
+            const sst = new Date(log.serviceStartTime);
+            const waitMs = (isNaN(sst.getTime()) ? now : sst) - checkIn;
+            const serviceMs = isNaN(sst.getTime()) ? 0 : (now - sst);
+            durationHtml += `
                     <p class="text-emerald-500 font-bold whitespace-nowrap">Wait: ${formatDuration(waitMs)}</p>
                     <p class="text-blue-500 font-black whitespace-nowrap animate-pulse">Svc: ${formatDuration(serviceMs)}...</p>
-                </div>
             `;
         } else {
             const waitMs = now - checkIn;
-            durationHtml = `
-                <div class="text-[10px]">
+            durationHtml += `
                     <p class="text-amber-600 font-black whitespace-nowrap animate-pulse">Wait: ${formatDuration(waitMs)}...</p>
-                </div>
             `;
         }
+        durationHtml += `</div>`;
 
         let actionBtn = '';
         if (isPending) {
@@ -399,6 +396,35 @@ window.markComplete = async function (logId) {
         if (btn) { btn.disabled = false; btn.innerHTML = `<i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Mark Done`; lucide.createIcons(); }
     }
 };
+
+// Start a fast interval to update the "Duration" cell text every second
+// so the user sees the time counting without a full table refresh
+setInterval(() => {
+    const durationContainers = document.querySelectorAll('div[data-log-id]');
+    const now = new Date();
+
+    durationContainers.forEach(container => {
+        const logId = container.getAttribute('data-log-id');
+        const timeIn = new Date(container.getAttribute('data-time-in'));
+        const status = container.getAttribute('data-status');
+        const sstAttr = container.getAttribute('data-sst');
+        const sst = sstAttr ? new Date(sstAttr) : null;
+
+        if (status === 'in-service' && sst) {
+            const waitMs = sst - timeIn;
+            const svcMs = now - sst;
+            container.innerHTML = `
+                <p class="text-emerald-500 font-bold whitespace-nowrap">Wait: ${formatDuration(waitMs)}</p>
+                <p class="text-blue-500 font-black whitespace-nowrap animate-pulse">Svc: ${formatDuration(svcMs)}...</p>
+            `;
+        } else if (status === 'pending') {
+            const waitMs = now - timeIn;
+            container.innerHTML = `
+                <p class="text-amber-600 font-black whitespace-nowrap animate-pulse">Wait: ${formatDuration(waitMs)}...</p>
+            `;
+        }
+    });
+}, 1000);
 
 // ----------------------------------------------------------------
 // Generate PDF Summary Report

@@ -342,6 +342,11 @@ class LogsManager {
                     </div>
                 </td>
                 <td class="px-6 py-5 text-center">
+                    <div class="text-[10px] font-mono space-y-0.5">
+                        ${this.calculateDurationsHtml(entry)}
+                    </div>
+                </td>
+                <td class="px-6 py-5 text-center">
                     ${entry.timeOutFormatted
                     ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black uppercase tracking-wider border border-slate-200">
                              <div class="w-1.5 h-1.5 rounded-full bg-slate-400"></div> Checked Out
@@ -567,7 +572,7 @@ class LogsManager {
     }
 
     async completeEntry(entryId) {
-        return this.updateEntryStatus(entryId, 'complete');
+        return this.updateEntryStatus(entryId, 'completed');
     }
 
     async updateEntryStatus(entryId, newStatus) {
@@ -600,6 +605,46 @@ class LogsManager {
             console.error('❌ Error updating entry status:', error);
             this.showToast('Error updating status. Please try again.', 'error');
         }
+    }
+
+    calculateDurationsHtml(entry) {
+        const now = new Date();
+        const checkIn = new Date(entry.timestamp || entry.timeIn);
+        const sst = entry.serviceStartTime ? new Date(entry.serviceStartTime) : null;
+        const timeOut = entry.timeOut ? new Date(entry.timeOut) : null;
+        const status = entry.status || 'pending';
+
+        if (status === 'completed' || timeOut) {
+            const endWait = sst || timeOut || now;
+            const waitMs = endWait - checkIn;
+            const svcMs = (sst && timeOut) ? (timeOut - sst) : 0;
+            return `
+                <p class="text-amber-500 font-bold whitespace-nowrap">Wait: ${this.formatDuration(waitMs)}</p>
+                <p class="text-blue-500 font-bold whitespace-nowrap">Svc: ${this.formatDuration(svcMs)}</p>
+            `;
+        } else if (status === 'in-service' && sst) {
+            const waitMs = sst - checkIn;
+            const svcMs = now - sst;
+            return `
+                <p class="text-emerald-500 font-bold whitespace-nowrap">Wait: ${this.formatDuration(waitMs)}</p>
+                <p class="text-blue-500 font-black whitespace-nowrap animate-pulse">Svc: ${this.formatDuration(svcMs)}...</p>
+            `;
+        } else {
+            const waitMs = now - checkIn;
+            return `
+                <p class="text-amber-600 font-black whitespace-nowrap animate-pulse">Wait: ${this.formatDuration(waitMs)}...</p>
+            `;
+        }
+    }
+
+    formatDuration(ms) {
+        if (ms < 0) ms = 0;
+        const totalMin = Math.round(ms / 60000);
+        if (totalMin < 1) return '< 1m';
+        if (totalMin < 60) return `${totalMin}m`;
+        const hrs = Math.floor(totalMin / 60);
+        const mins = totalMin % 60;
+        return `${hrs}h ${mins}m`;
     }
 
     viewEntry(entryId) {

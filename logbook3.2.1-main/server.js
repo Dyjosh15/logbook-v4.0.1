@@ -147,6 +147,11 @@ async function initializeLocalDb() {
         await localDb.exec("ALTER TABLE logs ADD COLUMN status TEXT DEFAULT 'pending'");
     } catch (e) { /* column already exists */ }
 
+    // Add firebaseId column to logs if it doesn't exist
+    try {
+        await localDb.exec("ALTER TABLE logs ADD COLUMN firebaseId TEXT");
+    } catch (e) { /* column already exists */ }
+
     // Add serviceStartTime column if it doesn't exist
     try {
         await localDb.exec('ALTER TABLE logs ADD COLUMN serviceStartTime TEXT');
@@ -677,9 +682,29 @@ app.patch('/api/logs/:id/status', async (req, res) => {
         const { id } = req.params;
         const { status, staffName } = req.body;
 
+        const updates = ["status = ?", "synced = 0"];
+        const params = [status];
+
+        // If shifting to in-service and no startTime exists, set it
+        if (status === 'in-service') {
+            updates.push("serviceStartTime = COALESCE(serviceStartTime, ?)");
+            params.push(new Date().toISOString());
+        }
+
+        // If shifting to completed and no timeOut exists, set it
+        if (status === 'completed') {
+            updates.push("timeOut = COALESCE(timeOut, ?)");
+            params.push(new Date().toISOString());
+        }
+
+        updates.push("staff = CASE WHEN staff IS NOT NULL AND staff != '' THEN staff ELSE ? END");
+        params.push(staffName || 'Staff');
+
+        params.push(id);
+
         await localDb.run(
-            "UPDATE logs SET status = ?, staff = CASE WHEN staff IS NOT NULL AND staff != '' THEN staff ELSE ? END, synced = 0 WHERE id = ?",
-            [status, staffName || 'Staff', id]
+            `UPDATE logs SET ${updates.join(', ')} WHERE id = ?`,
+            params
         );
 
         res.json({ success: true });
@@ -912,10 +937,10 @@ async function syncToCloud() {
                         ...firebaseLogData,
                         createdAt: admin.firestore.FieldValue.serverTimestamp()
                     });
-                    // Update local ID and mark as synced
-                    await localDb.run('UPDATE logs SET synced = 1, id = ? WHERE id = ?', [docRef.id, log.id]);
+                    // Mark as synced and store the remote ID separately
+                    await localDb.run('UPDATE logs SET synced = 1, firebaseId = ? WHERE id = ?', [docRef.id, log.id]);
                 } else {
-                    // Update existing log (e.g. time-out, status change)
+                    // Update existing log
                     await db.collection('offices').doc(officeId).collection('logs').doc(log.id).update(firebaseLogData);
                     await localDb.run('UPDATE logs SET synced = 1 WHERE id = ?', [log.id]);
                 }
