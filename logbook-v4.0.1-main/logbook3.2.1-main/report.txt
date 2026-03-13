@@ -1,0 +1,27 @@
+System Report: Logbook System
+
+Screenshot
+[Please Insert Screenshot Here]
+
+=========================================
+System Overview
+=========================================
+Name: Logbook System
+Version: 1.0.0
+Description: A modern web-based logbook system for tracking student entries using HTML, CSS, Bootstrap 5, and Vanilla JavaScript with a Firebase backend.
+
+Architecture Highlights:
+-----------------------
+Frontend:
+  - Frameworks: HTML, CSS, Bootstrap 5, Vanilla JavaScript
+  - Libraries: Lucide (for iconography), jsPDF (for exporting documents)
+  - Interactivity: QR Code scanning support (@zxing/library)
+
+Backend:
+  - Runtime: Node.js (via Express.js)
+  - Data Storage: Local SQLite database synchronized with a Firebase Cloud Database.
+  - Security/Session: express-session and connect-sqlite3.
+
+Current Status
+--------------
+The local server is currently active and running. The startup sequence has successfully completed, and the local SQLite database has proactively synchronized with the Firebase backend.
